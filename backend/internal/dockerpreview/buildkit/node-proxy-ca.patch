@@ -1,0 +1,14 @@
+diff --git a/util/network/proxyprovider/provider_linux.go b/util/network/proxyprovider/provider_linux.go
+--- a/util/network/proxyprovider/provider_linux.go
++++ b/util/network/proxyprovider/provider_linux.go
+@@ -278,7 +278,9 @@
+ func (n *proxyNS) ProxyEnv() []string {
+ 	proxy := "http://" + n.ln.Addr().String()
+ 	noProxy := "127.0.0.1,localhost,::1"
+-	return network.ProxyEnv(proxy, noProxy)
++	// Node's bundled roots do not include the temporary CA in the Linux trust bundle.
++	return append(network.ProxyEnv(proxy, noProxy),
++		"NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt")
+ }
+ 
+ func (n *proxyNS) ProxyCACert() []byte {

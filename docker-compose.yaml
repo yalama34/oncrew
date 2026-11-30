@@ -36,12 +36,41 @@ services:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       MAX_LEAD_STEPS: ${MAX_LEAD_STEPS:-40}
+      ONCREW_ORIGIN: ${ONCREW_ORIGIN:-http://localhost:3000}
+      PREVIEW_CONTROL_ORIGIN: http://preview:8082
+      DOCKER_PREVIEW_CONTROL_ORIGIN: http://docker-preview:8084
       PORT: "8080"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - default
+      - preview
+      - dockerpreview
+
+  preview:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: preview
+    restart: unless-stopped
+    environment:
+      ONCREW_ORIGIN: ${ONCREW_ORIGIN:-http://localhost:3000}
+      PREVIEW_PUBLIC_ORIGIN: ${PREVIEW_PUBLIC_ORIGIN:-http://127.0.0.1:8081}
+      PREVIEW_CONTROL_ADDR: ":8082"
+    ports:
+      - "127.0.0.1:8081:8081"
+    networks:
+      - preview
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 32
 
   frontend:
     build:
@@ -49,9 +78,72 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - backend
 
+  docker-builder:
+    profiles: ["docker-preview"]
+    build: ./backend/internal/dockerpreview/buildkit
+    image: oncrew-buildkit:0.35.0-1
+    command: ["--config", "/etc/buildkit/buildkitd.toml"]
+    privileged: true
+    cpus: 2
+    mem_limit: 3g
+    pids_limit: 1024
+    tmpfs:
+      - /var/lib/buildkit:size=2147483648
+    volumes:
+      - builder_socket:/buildkit
+    networks:
+      - build_egress
+    healthcheck:
+      test: ["CMD", "buildctl", "--addr", "unix:///buildkit/buildkitd.sock", "debug", "workers"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+
+  docker-preview:
+    profiles: ["docker-preview"]
+    image: oncrew-docker-preview:local
+    build:
+      context: ./backend
+      target: docker-preview
+    environment:
+      BUILDX_CONFIG: /tmp/buildx
+      DOCKER_CONFIG: /tmp/docker
+      RUNNER_IMAGE: oncrew-docker-preview:local
+      BRIDGE_VOLUME: oncrew_preview_sockets
+      ONCREW_ORIGIN: ${ONCREW_ORIGIN:-http://localhost:3000}
+    depends_on:
+      docker-builder:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8083"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - builder_socket:/buildkit:ro
+      - app_sockets:/sockets
+    networks:
+      - dockerpreview
+    read_only: true
+    tmpfs:
+      - /tmp:size=536870912
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 128
+    stop_grace_period: 35s
+
 volumes:
   postgres_data:
+  builder_socket:
+  app_sockets:
+    name: oncrew_preview_sockets
+
+networks:
+  preview:
+  dockerpreview:
+  build_egress:

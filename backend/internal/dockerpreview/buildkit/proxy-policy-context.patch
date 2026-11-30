@@ -1,0 +1,36 @@
+diff --git a/util/network/proxyprovider/provider_linux.go b/util/network/proxyprovider/provider_linux.go
+--- a/util/network/proxyprovider/provider_linux.go
++++ b/util/network/proxyprovider/provider_linux.go
+@@ -406,6 +406,7 @@ func (n *proxyNS) startProxy(ctx context.Context, proxy *network.ProxyConfig) error {
+ 	n.transport = transport
+ 	handler := &proxyHandler{
+ 		provider:  n.provider,
++		execContext: ctx,
+ 		policy:    proxy.Policy,
+ 		capture:   proxy.Capture,
+ 		transport: roundTripper,
+@@ -502,6 +503,7 @@ func (n *proxyNS) deleteVeth() error {
+ 
+ type proxyHandler struct {
+ 	provider  *provider
++	execContext context.Context
+ 	policy    network.ProxyPolicy
+ 	capture   *network.ProxyCapture
+ 	transport http.RoundTripper
+@@ -517,7 +519,15 @@ func (h *proxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 		r.URL.Scheme = "http"
+ 		r.URL.Host = r.Host
+ 	}
+-	if target, err := h.check(r.Context(), r.Method, r.URL.String()); err != nil {
++	// Some clients half-close their TCP write side while waiting for a response.
++	// Keep the policy check tied to the build step, with a bounded deadline.
++	parent := r.Context()
++	if h.execContext != nil {
++		parent = h.execContext
++	}
++	policyCtx, cancel := context.WithTimeout(parent, 30*time.Second)
++	defer cancel()
++	if target, err := h.check(policyCtx, r.Method, r.URL.String()); err != nil {
+ 		http.Error(w, "Forbidden", http.StatusForbidden)
+ 		return
+ 	} else if target != nil {
