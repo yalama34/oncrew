@@ -8,7 +8,11 @@ const taskStatuses = { todo: 'Ожидает', in_progress: 'В работе', r
 const roleLabels = { teamlead: 'Тимлид', frontend: 'Frontend', backend: 'Backend', devops: 'DevOps' };
 async function request(path, options = {}) {
   const response = await fetch(`${API}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
-  if (!response.ok) throw new Error((await response.text()).trim() || `Ошибка ${response.status}`);
+  if (!response.ok) {
+    const error = new Error((await response.text()).trim() || `Ошибка ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   if (response.status === 204) return null;
   return response.json();
 }
@@ -63,6 +67,7 @@ export default function App() {
     key={selected}
     runId={selected}
     canStart={selectedRun?.status === 'finished' && artifacts.some(a => a.run_id === selected && a.filename === 'index.html')}
+    canStartDocker={selectedRun?.status === 'finished' && artifacts.some(a => a.run_id === selected && a.filename === 'Dockerfile')}
     request={request}
     onShowFiles={() => setSection('artifacts')}
   >{artifactView}</ArtifactPreview>;

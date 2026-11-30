@@ -16,9 +16,9 @@ docker build -t oncrew-buildkit:0.35.0-1 backend/internal/dockerpreview/buildkit
 ```powershell
 $source = 'backend/internal/dockerpreview'
 docker compose exec -T docker-preview mkdir -p /tmp/policy-test
-docker compose cp "$source/buildkit/test/Dockerfile" docker-preview:/tmp/policy-test/Dockerfile
-docker compose cp "$source/policy/Dockerfile.rego" docker-preview:/tmp/policy-test/Dockerfile.rego
-docker compose cp "$source/policy/Dockerfile_test.rego" docker-preview:/tmp/policy-test/Dockerfile_test.rego
+Get-Content -Raw "$source/buildkit/test/Dockerfile" | docker compose exec -T docker-preview sh -c 'cat > /tmp/policy-test/Dockerfile'
+Get-Content -Raw "$source/policy/Dockerfile.rego" | docker compose exec -T docker-preview sh -c 'cat > /tmp/policy-test/Dockerfile.rego'
+Get-Content -Raw "$source/policy/Dockerfile_test.rego" | docker compose exec -T docker-preview sh -c 'cat > /tmp/policy-test/Dockerfile_test.rego'
 docker compose exec -T docker-preview docker buildx inspect oncrew-app
 docker compose exec -T -w /tmp/policy-test docker-preview docker buildx policy test .
 docker compose exec -T docker-preview docker buildx build --builder oncrew-app --no-cache --progress=plain --policy 'strict=true,log-level=info' /tmp/policy-test

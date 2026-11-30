@@ -22,3 +22,8 @@
 .preview-bar>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
 .preview-bar small,.preview-message{color:var(--muted);font-size:12px}
 .preview-panel iframe{display:block;width:100%;height:clamp(320px,62vh,650px);border:0;background:#fff}
+.docker-preview-actions{display:flex;align-items:center;gap:6px}
+.docker-preview-actions input{width:78px;min-height:34px;padding:0 8px;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+.docker-preview-log{padding:10px 16px;color:var(--muted);font-size:12px}
+.docker-preview-log summary{cursor:pointer}
+.docker-preview-log pre{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import useDockerPreview from './useDockerPreview';
 
-export default function ArtifactPreview({ runId, canStart, request, onShowFiles, children }) {
+export default function ArtifactPreview({ runId, canStart, canStartDocker, request, onShowFiles, children }) {
   const [session, setSession] = useState(null);
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState('');
@@ -8,6 +9,7 @@ export default function ArtifactPreview({ runId, canStart, request, onShowFiles,
   const current = useRef(null);
   const generation = useRef(0);
   const panel = useRef(null);
+  const docker = useDockerPreview({runId, canStart: canStartDocker, request});
 
   function closeSession(id) {
     return request(`/runs/${runId}/previews/${id}`, { method: 'DELETE', keepalive: true });
@@ -75,6 +77,7 @@ export default function ArtifactPreview({ runId, canStart, request, onShowFiles,
     <div className="section-head">
       <div><h2>Артефакты</h2><p>Файлы, созданные агентами</p></div>
       <div className="artifact-actions">
+        {docker.action}
         {canStart && !session && <button className="secondary preview-action" type="button" onClick={start} disabled={starting}>
           <span aria-hidden="true">▶</span>
           {starting ? 'Запускаем…' : 'Запустить результат'}
@@ -85,6 +88,7 @@ export default function ArtifactPreview({ runId, canStart, request, onShowFiles,
     {error && <div className="alert" role="alert">{error}</div>}
     {message && <p className="preview-message" role="status">{message}</p>}
     {children}
+    {docker.panel}
     {session && <section className="preview-panel" ref={panel} aria-label="Превью результата">
       <div className="preview-bar">
         <div>
