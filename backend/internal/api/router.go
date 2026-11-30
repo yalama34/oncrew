@@ -42,6 +42,9 @@ func NewRouter(ah *AgentHandler, rh *RunHandler, th *TaskHandler, arth *Artifact
 		r.Get("/runs/{id}/artifacts/{artifactID}/versions", arth.GetArtifactVersions)
 		r.Post("/runs/{id}/previews", arth.CreatePreview)
 		r.Delete("/runs/{id}/previews/{previewID}", arth.StopPreview)
+		r.Post("/runs/{id}/app-previews", arth.DockerPreview)
+		r.Get("/runs/{id}/app-previews/{previewID}", arth.DockerPreview)
+		r.Delete("/runs/{id}/app-previews/{previewID}", arth.DockerPreview)
 		r.Get("/artifacts/{id}", arth.GetArtifact)
 	})
 	return r

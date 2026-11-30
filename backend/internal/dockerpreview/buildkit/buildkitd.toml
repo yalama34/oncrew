@@ -1,0 +1,13 @@
+proxyNetwork = true
+insecure-entitlements = []
+
+[grpc]
+  address = ["unix:///buildkit/buildkitd.sock"]
+
+[worker.oci]
+  networkMode = "bridge"
+  max-parallelism = 2
+  maxUsedSpace = "1GB"
+
+[frontend."gateway.v0"]
+  allowedRepositories = ["oncrew.invalid/disabled"]

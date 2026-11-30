@@ -21,7 +21,7 @@ const (
 )
 
 var ErrInvalidContext = errors.New("invalid build context")
-var frontendDirective = regexp.MustCompile(`(?im)^\s*#\s*syntax\s*=`)
+var frontendDirective = regexp.MustCompile(`(?im)^\s*(?:#|//)\s*syntax\s*=`)
 
 // BuildContext creates an archive exclusively from the supplied artifact snapshot.
 func BuildContext(artifacts []domain.Artifact) ([]byte, error) {
@@ -47,7 +47,7 @@ func BuildContext(artifacts []domain.Artifact) ([]byte, error) {
 	if _, ok := files["Dockerfile"]; !ok {
 		return nil, fmt.Errorf("%w: root Dockerfile is required", ErrInvalidContext)
 	}
-	if frontendDirective.MatchString(files["Dockerfile"]) {
+	if invalidDockerfile(files["Dockerfile"]) {
 		return nil, fmt.Errorf("%w: custom Dockerfile frontend is not allowed", ErrInvalidContext)
 	}
 	names := make([]string, 0, len(files))
@@ -80,7 +80,11 @@ func validPath(name string) bool {
 func excluded(name string) bool {
 	for _, part := range strings.Split(name, "/") {
 		lower := strings.ToLower(part)
-		if lower == ".git" || lower == ".env" || strings.HasPrefix(lower, ".env.") {
+		switch lower {
+		case ".git", ".ssh", ".docker", ".env", ".netrc", ".pypirc", ".npmrc", ".git-credentials", "id_rsa", "id_ed25519":
+			return true
+		}
+		if strings.HasPrefix(lower, ".env.") || strings.HasSuffix(lower, ".key") || strings.HasSuffix(lower, ".pem") {
 			return true
 		}
 	}

@@ -16,6 +16,8 @@ func TestBuildContext(t *testing.T) {
 		{Filename: "app/main.go", Content: "main"},
 		{Filename: ".env", Content: "secret"},
 		{Filename: ".git/config", Content: "secret"},
+		{Filename: "app/.npmrc", Content: "secret"},
+		{Filename: ".ssh/id_ed25519", Content: "secret"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +46,9 @@ func TestBuildContext(t *testing.T) {
 		{{Filename: "Dockerfile"}, {Filename: "Dockerfile"}},
 		{{Filename: "app/main.go"}},
 		{{Filename: "Dockerfile", Content: "# syntax=example.com/custom\nFROM scratch"}},
+		{{Filename: "Dockerfile", Content: "\ufeff# syntax=example.com/custom\nFROM scratch"}},
+		{{Filename: "Dockerfile", Content: "#!/bin/sh\n// syntax=example.com/custom\nFROM scratch"}},
+		{{Filename: "Dockerfile", Content: `{"syntax":"example.com/custom"}`}},
 	} {
 		if _, err := BuildContext(artifacts); !errors.Is(err, ErrInvalidContext) {
 			t.Fatalf("expected invalid context, got %v", err)

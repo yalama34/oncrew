@@ -6,7 +6,9 @@ RUN apk add --no-cache patch
 ADD --checksum=sha256:75831d4fa991d067f210fe92a57bdd90583b2f801877556ac5263b1a5dae58d9 https://codeload.github.com/moby/buildkit/tar.gz/f55949dea4f03bb9d85b73e9afc9a609291289db /tmp/buildkit.tar.gz
 RUN tar -xzf /tmp/buildkit.tar.gz --strip-components=1
 COPY proxy-policy-context.patch /tmp/proxy-policy-context.patch
+COPY local-add.patch /tmp/local-add.patch
 RUN patch -p1 --fuzz=0 < /tmp/proxy-policy-context.patch \
+    && patch -p1 --fuzz=0 < /tmp/local-add.patch \
     && gofmt -w util/network/proxyprovider/provider_linux.go
 RUN --mount=type=cache,target=/root/.cache/go-build \
     GOPROXY=off go build -mod=vendor -trimpath \
@@ -16,3 +18,4 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 FROM moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
 COPY --from=build /out/buildkitd /usr/bin/buildkitd
+COPY buildkitd.toml /etc/buildkit/buildkitd.toml

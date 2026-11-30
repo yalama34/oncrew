@@ -11,26 +11,17 @@ BusyBox wget закрывает запись в TCP-соединение сра�
 docker build -t oncrew-buildkit:0.35.0-1 backend/internal/dockerpreview/buildkit
 ```
 
-Проверка с Buildx 0.37.2 и существующей политикой:
+Проверка с Buildx 0.39.0 из запущенного профиля `docker-preview`:
 
 ```powershell
 $source = 'backend/internal/dockerpreview'
-$testDir = Join-Path $env:TEMP ('oncrew-buildkit-test-' + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $testDir | Out-Null
-Copy-Item "$source/buildkit/test/Dockerfile" $testDir
-Copy-Item "$source/policy/*.rego" $testDir
-
-docker buildx create --name oncrew-buildkit-test --driver docker-container --driver-opt image=oncrew-buildkit:0.35.0-1 --buildkitd-flags '--proxy-network --oci-worker-net=bridge' --bootstrap
-docker buildx inspect oncrew-buildkit-test
-
-Push-Location $testDir
-try {
-    docker buildx policy test .
-    docker buildx build --builder oncrew-buildkit-test --no-cache --progress=plain --policy 'strict=true,log-level=info' .
-} finally {
-    Pop-Location
-    docker buildx rm oncrew-buildkit-test
-}
+docker compose exec -T docker-preview mkdir -p /tmp/policy-test
+docker compose cp "$source/buildkit/test/Dockerfile" docker-preview:/tmp/policy-test/Dockerfile
+docker compose cp "$source/policy/Dockerfile.rego" docker-preview:/tmp/policy-test/Dockerfile.rego
+docker compose cp "$source/policy/Dockerfile_test.rego" docker-preview:/tmp/policy-test/Dockerfile_test.rego
+docker compose exec -T docker-preview docker buildx inspect oncrew-app
+docker compose exec -T -w /tmp/policy-test docker-preview docker buildx policy test .
+docker compose exec -T docker-preview docker buildx build --builder oncrew-app --no-cache --progress=plain --policy 'strict=true,log-level=info' /tmp/policy-test
 ```
 
 В `inspect` ожидаются версия `v0.35.0-oncrew.1` и сеть воркера `cni`. Сборка
