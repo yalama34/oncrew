@@ -4,6 +4,9 @@ BuildKit 0.35.0 использует контекст входящего HTTP-з
 BusyBox wget закрывает запись в TCP-соединение сразу после отправки HTTPS-запроса
 прокси. Go отменяет этот контекст, и сборщик возвращает 403 для разрешённого адреса.
 Патч использует контекст шага сборки и ограничивает проверку 30 секундами.
+Для Node сборщик подключает системное хранилище сертификатов с временным CA
+прокси через `NODE_EXTRA_CA_CERTS`. Эта переменная добавляется к процессу
+сборки, проверка TLS остаётся включённой.
 
 Сборка локального образа из корня репозитория:
 
@@ -22,6 +25,7 @@ Get-Content -Raw "$source/policy/Dockerfile_test.rego" | docker compose exec -T 
 docker compose exec -T docker-preview docker buildx inspect oncrew-app
 docker compose exec -T -w /tmp/policy-test docker-preview docker buildx policy test .
 docker compose exec -T docker-preview docker buildx build --builder oncrew-app --no-cache --progress=plain --policy 'strict=true,log-level=info' /tmp/policy-test
+docker compose exec -T docker-preview docker buildx build --builder oncrew-app --no-cache --progress=plain --policy 'strict=true,log-level=info' --target npm-test /tmp/policy-test
 ```
 
 В `inspect` ожидаются версия `v0.35.0-oncrew.1` и сеть воркера `cni`. Сборка

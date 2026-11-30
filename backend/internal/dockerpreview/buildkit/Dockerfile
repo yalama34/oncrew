@@ -7,8 +7,10 @@ ADD --checksum=sha256:75831d4fa991d067f210fe92a57bdd90583b2f801877556ac5263b1a5d
 RUN tar -xzf /tmp/buildkit.tar.gz --strip-components=1
 COPY proxy-policy-context.patch /tmp/proxy-policy-context.patch
 COPY local-add.patch /tmp/local-add.patch
+COPY node-proxy-ca.patch /tmp/node-proxy-ca.patch
 RUN patch -p1 --fuzz=0 < /tmp/proxy-policy-context.patch \
     && patch -p1 --fuzz=0 < /tmp/local-add.patch \
+    && patch -p1 --fuzz=0 < /tmp/node-proxy-ca.patch \
     && gofmt -w util/network/proxyprovider/provider_linux.go
 RUN --mount=type=cache,target=/root/.cache/go-build \
     GOPROXY=off go build -mod=vendor -trimpath \
