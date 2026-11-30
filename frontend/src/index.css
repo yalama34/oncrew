@@ -49,3 +49,31 @@ body{line-height:1.5;-webkit-font-smoothing:antialiased}.app-shell{min-height:10
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .board{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));overflow:visible}.board-column{min-height:120px}
 @media(max-width:740px){.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));overflow:visible}.board-column{min-width:0}}
+
+/* Motion language: feedback stays quick; larger surfaces enter gently. */
+:root{--motion-ease:cubic-bezier(.2,0,0,1);--motion-fast:140ms;--motion-panel:380ms}
+.loading-state{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#d7def0}.loading-orbit{width:34px;height:34px;border:3px solid #303953;border-top-color:#a99fff;border-radius:50%}
+.nav-item,.filter,.primary,.secondary,.file-item,.run-row,.text-button,.back,.icon-button{transition-property:background-color,border-color,color,box-shadow,transform;transition-duration:var(--motion-fast);transition-timing-function:ease-out}
+.progress-track span{transition:width 450ms var(--motion-ease)}
+.task-card,.agent-card{transition:border-color var(--motion-fast) ease-out,box-shadow var(--motion-fast) ease-out}
+.nav-dot{transition:background-color var(--motion-fast) ease-out}
+@media (hover:hover){.task-card:hover,.agent-card:hover{border-color:#484a70;box-shadow:0 8px 24px #05091255}.file-item:hover{border-color:#6f64bf;background:#1c2033}.text-button:hover,.back:hover{color:#d1cbff}.icon-button:hover{background:#343b53;color:#fff}}
+@media (prefers-reduced-motion:no-preference){
+  button:not(:disabled):active{transform:scale(.96)}
+  .page-header,.detail-stats,.selected-run{animation:surface-enter 300ms var(--motion-ease) both}
+  .modal[open]{animation:dialog-enter var(--motion-panel) var(--motion-ease) both}
+  .modal[open]::backdrop{animation:backdrop-enter 260ms ease-out both}
+  .preview-panel,.alert,.spec-status{animation:panel-enter 300ms var(--motion-ease) both}
+  .loading-orbit{animation:orbit-spin 850ms linear infinite}
+  .model-activity{position:relative;overflow:hidden}
+  .model-activity::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:#a49aff}
+  .task-card details,.revision-summary,.docker-preview-log{interpolate-size:allow-keywords}
+  .task-card details::details-content,.revision-summary::details-content,.docker-preview-log::details-content{height:0;overflow:clip;opacity:0;transition:height 280ms var(--motion-ease),opacity 180ms ease-out,content-visibility 280ms allow-discrete}
+  .task-card details[open]::details-content,.revision-summary[open]::details-content,.docker-preview-log[open]::details-content{height:auto;opacity:1}
+}
+@keyframes surface-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes panel-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dialog-enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes backdrop-enter{from{opacity:0}to{opacity:1}}
+@keyframes orbit-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.loading-orbit{border-color:#a99fff}.model-activity::before{animation:none}}
